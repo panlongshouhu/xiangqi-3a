@@ -31,6 +31,12 @@ npm run preview      # http://127.0.0.1:4173
 npm test
 ```
 
+## 在线试玩与视频
+
+- 在线试玩：<https://panlongshouhu.github.io/xiangqi-3a/>
+- B 站演示视频：<https://www.bilibili.com/video/BV12oULzFEMZ/>
+- GitHub 仓库：<https://github.com/panlongshouhu/xiangqi-3a>
+
 ## 演示视频与发布
 
 B 站演示视频与封面放在 [release/video/](release/video/)：
