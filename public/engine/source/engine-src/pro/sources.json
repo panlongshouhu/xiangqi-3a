@@ -1,0 +1,26 @@
+{
+  "pikafish": {
+    "url": "https://codeload.github.com/official-pikafish/Pikafish/tar.gz/9a3bab4f",
+    "sha256": "8671f1dd8068e6dc62b6f0c35b5e1b3ce1e0ed45840ff446f93a0b612fcada85"
+  },
+  "stockfish": {
+    "url": "https://codeload.github.com/official-stockfish/Stockfish/tar.gz/refs/tags/sf_19",
+    "sha256": "519b653d0d1ffb96531d982ccbe5c6a19425e8388e0e3c2f70f34b424ab32d76"
+  },
+  "rapfi": {
+    "url": "https://codeload.github.com/dhbloo/rapfi/tar.gz/1387d11312190ec66665d361ff07a7c70221b78a",
+    "sha256": "a12ab91d2bd14cd34ba31ac22cada55a54869286cc88f07ddd00bce7fea4a108"
+  },
+  "katago": {
+    "url": "https://codeload.github.com/lightvector/KataGo/tar.gz/refs/tags/v1.18.1",
+    "sha256": "011a205c60c22f83008ba92d31f91196640f620edbfc2f09af79ef3f3311750c"
+  },
+  "eigen": {
+    "url": "https://gitlab.com/libeigen/eigen/-/archive/3.4.0/eigen-3.4.0.tar.gz",
+    "sha256": "8586084f71f9bde545ee7fa6d00288b264a2b7ac3607b974e54d13e7162c1c72"
+  },
+  "zlib": {
+    "url": "https://codeload.github.com/madler/zlib/tar.gz/refs/tags/v1.3.1",
+    "sha256": "17e88863f3600672ab49182f217281b6fc4d3c762bde361935e436a95214d05c"
+  }
+}

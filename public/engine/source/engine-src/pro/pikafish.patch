@@ -1,0 +1,167 @@
+--- a/src/thread.cpp
++++ b/src/thread.cpp
+@@ -54,6 +54,10 @@
+     idx(n),
+     idxInNuma(numaN),
+     totalNuma(totalNumaCount),
++#ifdef SINGLE_THREAD
++    stdThread() {
++    searching = false;
++#else
+     stdThread(
+       create_native_thread(NativeThreadOptions{}.setLargeStack(true), &Thread::idle_loop, this)) {
+ 
+@@ -65,6 +69,7 @@
+ 
+     wait_for_search_finished();
+ 
++#endif
+     run_custom_job([this, &binder, &sharedState, &sm, n]() {
+         // Use the binder to [maybe] bind the threads to a NUMA node before doing
+         // the Worker allocation. Ideally we would also allocate the SearchManager
+@@ -84,9 +89,11 @@
+ 
+     assert(!searching);
+ 
++#ifndef SINGLE_THREAD
+     exit = true;
+     start_searching();
+     stdThread.join();
++#endif
+ }
+ 
+ // Wakes up the thread that will start the search
+@@ -103,13 +110,20 @@
+ 
+ // Blocks on the condition variable until the thread has finished searching
+ void Thread::wait_for_search_finished() {
++#ifndef SINGLE_THREAD
+ 
+     std::unique_lock<std::mutex> lk(mutex);
+     cv.wait(lk, [&] { return !searching; });
++#endif
+ }
+ 
+ // Launching a function in the thread
+ void Thread::run_custom_job(std::function<void()> f) {
++#ifdef SINGLE_THREAD
++    searching = true;
++    f();
++    searching = false;
++#else
+     {
+         std::unique_lock<std::mutex> lk(mutex);
+         cv.wait(lk, [&] { return !searching; });
+@@ -117,6 +131,7 @@
+         searching = true;
+     }
+     cv.notify_one();
++#endif
+ }
+ 
+ void Thread::ensure_network_replicated() { worker->ensure_network_replicated(); }
+--- a/src/uci.cpp
++++ b/src/uci.cpp
+@@ -17,6 +17,7 @@
+ */
+ 
+ #include "uci.h"
++#include "emscripten/utils.h"
+ 
+ #include <algorithm>
+ #include <cctype>
+@@ -97,9 +98,8 @@
+ 
+     do
+     {
+-        if (cli.argc == 1
+-            && !getline(std::cin, cmd))  // Wait for an input or an end-of-file (EOF) indication
+-            cmd = "quit";
++        if (cli.argc == 1)
++            emscripten_utils_getline(cmd);
+ 
+         currentCmd = cmd;
+         std::istringstream is(cmd);
+--- a/src/numa.h
++++ b/src/numa.h
+@@ -932,18 +932,9 @@
+ 
+     template<typename FuncT>
+     void execute_on_numa_node(NumaIndex n, FuncT&& f) const {
+-        NativeThread th = create_native_thread(NativeThreadOptions{}, [this, &f, n]() {
+-            bind_current_thread_to_numa_node(n);
+-            std::forward<FuncT>(f)();
+-        });
+-
+-        if (!th.joinable())
+-        {
+-            std::cerr << "Failed to execute function on NUMA node\n";
+-            std::exit(EXIT_FAILURE);
+-        }
+-
+-        th.join();
++        // A Wasm instance has one linear memory and no NUMA affinity.
++        (void)n;
++        std::forward<FuncT>(f)();
+     }
+ 
+     std::vector<std::set<CpuIndex>> nodes;
+--- a/src/position.cpp
++++ b/src/position.cpp
+@@ -1251,13 +1251,42 @@
+ 
+     Color us = sideToMove, them = ~us;
+ 
++    // Checks in the cycle (rule_judge has ruled out a side checking on every move). 一将一捉 (小葵花下棋 web
++    // build, 2026-12-10): a side that alternates checks with new chases of the same piece loses, as the Chinese
++    // Xiangqi Association's rules count it among the forbidden continuous attacks (the web app's
++    // core/repetition.ts judges games so). The side answering the checks is never at fault for chasing, and a
++    // cycle with checks by both sides is a draw. Returning early is fine: rule_judge restores the position.
++    bool gaveCheck[COLOR_NB] = {false, false};
++    for (int i = 0; i < d; ++i)
++        if (stateInfos[(stateIdx - i) & (MAX_HIST - 1)].checkersBB)
++            gaveCheck[i % 2 == 0 ? them : us] = true;  // the move into st was made by `them`
++    if (gaveCheck[us] && gaveCheck[them])
++        return VALUE_DRAW;
++    if (gaveCheck[us] || gaveCheck[them])
++    {
++        // The pieces the checking side newly chases with every one of its moves that does not check (as in the
++        // chase detection below: attacked after the move, not before it)
++        Color checker = gaveCheck[us] ? us : them;
++        u16   chase   = 0xFFFF;
++        for (int i = 0; i < d; ++i)
++        {
++            bool byChecker = ~sideToMove == checker && !st->checkersBB;
++            u16  after     = byChecker ? chased(checker) & chase : 0;
++            if (byChecker && !after)
++                return VALUE_DRAW;  // a move that neither checks nor chases is allowed
++            undo_move(st->move, st->capturedPiece);
++            st = &stateInfos[(stateIdx - i - 1) & (MAX_HIST - 1)];
++            if (byChecker && !(chase = after & ~chased(checker)))
++                return VALUE_DRAW;
++        }
++        return checker == us ? mated_in(ply) : mate_in(ply);
++    }
++
+     // Rollback until we reached st - d
+     u16 chase[COLOR_NB] = {0xFFFF, 0xFFFF};
+     for (int i = 0; i < d; ++i)
+     {
+-        if (st->checkersBB)
+-            return VALUE_DRAW;
+-        else if (!chase[~sideToMove])
++        if (!chase[~sideToMove])
+         {
+             if (!chase[sideToMove])
+                 break;
+--- a/src/misc.cpp
++++ b/src/misc.cpp
+@@ -178,7 +178,7 @@
+ 
+ std::string engine_info(bool to_uci) {
+     return engine_version_info() + (to_uci ? "\nid author " : " by ")
+-         + "the Pikafish developers (see AUTHORS file)";
++         + "the Pikafish developers (see AUTHORS file), modified 2026-12-10 for 小葵花下棋 (一将一捉)";
+ }
+ 
+ 

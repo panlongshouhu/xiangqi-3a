@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <meta name="theme-color" content="#05060a" />
+    <meta name="description" content="墨影棋局 —— 使用 Three.js 打造的 3A 级视觉中国象棋，楚河汉界，铁马金戈。" />
+    <title>墨影棋局 · 3D 中国象棋</title>
+    <link rel="prefetch" href="./engine/xiangqi-net.data" />
+    <link rel="prefetch" href="./engine/kuihuafish.wasm" />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230d0c0b'/%3E%3Ccircle cx='32' cy='32' r='24' fill='none' stroke='%23d9b36a' stroke-width='3'/%3E%3Ctext x='32' y='43' font-size='32' text-anchor='middle' fill='%23d9b36a' font-family='serif'%3E棋%3C/text%3E%3C/svg%3E"
+    />
+  </head>
+  <body class="mode-title">
+    <div id="app">
+      <canvas id="scene" aria-label="3D 中国象棋棋盘"></canvas>
+      <div class="ambient-frame" aria-hidden="true"></div>
+
+      <!-- 顶栏 -->
+      <header class="brand" aria-label="墨影棋局">
+        <div class="brand-seal">墨</div>
+        <div class="brand-copy">
+          <span class="brand-title">墨影棋局</span>
+          <span class="brand-sub">SHADOW OF KINGS</span>
+        </div>
+      </header>
+
+      <nav class="top-actions" aria-label="快捷操作">
+        <button class="icon-btn" id="soundBtn" type="button" aria-pressed="false" title="音效开关">
+          <svg class="ico ico-sound-on" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 9.5v5h3.4l4.1 3.2V6.3L7.4 9.5H4Z" fill="currentColor"/>
+            <path d="M15 9.2c1.2 1.6 1.2 4 0 5.6M17.6 7c2.3 2.7 2.3 7.3 0 10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+          </svg>
+          <svg class="ico ico-sound-off" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 9.5v5h3.4l4.1 3.2V6.3L7.4 9.5H4Z" fill="currentColor"/>
+            <path d="m15.5 9.5 5 5m0-5-5 5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+          </svg>
+          <span id="soundLabel">音效</span>
+        </button>
+        <button class="icon-btn" id="rulesBtn" type="button" title="规则与操作">
+          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M5 4.5h9.5a2 2 0 0 1 2 2V20H7a2 2 0 0 1-2-2V4.5Z" fill="none" stroke="currentColor" stroke-width="1.6"/>
+            <path d="M8 8h5.5M8 11.5h5.5M8 15h3.2M16.5 4.5H19v15.6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+          </svg>
+          <span>规则</span>
+        </button>
+        <button class="icon-btn lobby-btn" id="lobbyBtn" type="button" title="返回大厅">
+          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 11.5 12 4l8 7.5M6.5 10v9.5h11V10" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          <span>大厅</span>
+        </button>
+      </nav>
+
+      <!-- 当前行棋方横幅 -->
+      <div class="turn-banner" id="turnBanner" aria-live="polite">
+        <span class="turn-seal red" id="turnSeal">帅</span>
+        <span class="turn-copy">
+          <span class="turn-kicker" id="turnKicker">RED TO MOVE</span>
+          <span class="turn-text" id="turnText">红方行棋</span>
+        </span>
+      </div>
+
+      <!-- 底部操作提示 -->
+      <div class="hint-bar" id="hintBar">
+        <span class="hint-key">操作</span>
+        <span class="hint-text" id="hintText">选择红方棋子开始对弈</span>
+        <span class="hint-legend">
+          <i class="legend-dot"></i>可落点
+          <i class="legend-ring"></i>可吃子
+        </span>
+      </div>
+
+      <!-- 战局面板 -->
+      <aside class="panel" id="panel" aria-label="战局面板">
+        <div class="panel-head">
+          <div class="panel-heading">
+            <span class="panel-kicker">LIVE BATTLE</span>
+            <h2>战局</h2>
+          </div>
+          <span class="round-chip" id="roundChip">第 1 回合</span>
+        </div>
+
+        <div class="player-cards">
+          <div class="player-card red active" id="redCard">
+            <span class="player-glyph">帅</span>
+            <div class="player-meta">
+              <strong>红方</strong>
+              <span id="redRole">你 · 执红</span>
+            </div>
+            <span class="player-status" id="redStatus">行棋中</span>
+          </div>
+          <div class="player-card black" id="blackCard">
+            <span class="player-glyph">将</span>
+            <div class="player-meta">
+              <strong>黑方</strong>
+              <span id="blackRole">电脑 · 宿将</span>
+            </div>
+            <span class="player-status" id="blackStatus">待命</span>
+          </div>
+        </div>
+
+        <div class="status-line">
+          <span class="status-dot" id="statusDot"></span>
+          <span id="statusText">红方先行</span>
+        </div>
+
+        <div class="stat-grid">
+          <div class="stat">
+            <span>用时</span>
+            <strong id="timerText">00:00</strong>
+          </div>
+          <div class="stat">
+            <span>步数</span>
+            <strong id="moveCount">0</strong>
+          </div>
+          <div class="stat">
+            <span>斩获</span>
+            <strong id="captureCount">0</strong>
+          </div>
+        </div>
+
+        <section class="panel-section">
+          <div class="section-head">
+            <span>阵亡</span>
+            <span class="section-sub">CAPTURED</span>
+          </div>
+          <div class="captured-row">
+            <span class="captured-label red">红方斩获</span>
+            <div class="captured-list" id="capturedRed"></div>
+          </div>
+          <div class="captured-row">
+            <span class="captured-label black">黑方斩获</span>
+            <div class="captured-list" id="capturedBlack"></div>
+          </div>
+        </section>
+
+        <section class="panel-section move-section">
+          <div class="section-head">
+            <span>棋谱</span>
+            <span class="section-sub">MOVES</span>
+          </div>
+          <div class="move-log" id="moveLog">
+            <div class="empty-log">落子后，棋谱将在此显现</div>
+          </div>
+        </section>
+
+        <div class="panel-actions">
+          <button class="action-btn" id="undoBtn" type="button" title="悔棋">
+            <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 8 5.5 11.5 9 15M6 11.5h7.2a4.8 4.8 0 0 1 0 9.6H10" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span>悔棋</span>
+          </button>
+          <button class="action-btn" id="restartBtn" type="button" title="重新开始">
+            <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 7.5V12h-4.5M18.2 12a6.4 6.4 0 1 0-1.7 5.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span>重开</span>
+          </button>
+          <button class="action-btn danger" id="resignBtn" type="button" title="认输">
+            <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 21V4m0 1.5 12 3.2-12 3.4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span>认输</span>
+          </button>
+        </div>
+      </aside>
+
+      <!-- 大厅标题页 -->
+      <section class="title-screen" id="titleScreen" aria-label="墨影棋局大厅">
+        <div class="title-content">
+          <div class="title-kicker">
+            <span class="kicker-line"></span>
+            THREE.JS · REAL-TIME BATTLEFIELD
+            <span class="kicker-line"></span>
+          </div>
+          <div class="title-lockup">
+            <span class="title-seal" aria-hidden="true">楚<br />汉</span>
+            <h1 class="title-main"><span>墨影</span><span>棋局</span></h1>
+            <p class="title-en">SHADOW <i>OF</i> KINGS</p>
+            <p class="title-cn">楚河汉界 · 铁马金戈 · 一子定乾坤</p>
+          </div>
+
+          <div class="setup-card">
+            <div class="setup-row">
+              <span class="setup-label">对局</span>
+              <div class="segmented" id="modeSelect" role="group" aria-label="对局模式">
+                <button class="seg-btn active" type="button" data-mode="ai">人机对弈</button>
+                <button class="seg-btn" type="button" data-mode="pvp">双人对弈</button>
+              </div>
+            </div>
+            <div class="setup-row" id="difficultyRow">
+              <span class="setup-label">段位</span>
+              <div class="segmented rank-select" id="difficultySelect" role="group" aria-label="中国象棋协会棋手技术等级">
+                <button class="seg-btn" type="button" data-level="rank12" title="十二级棋士 · 1 层引擎搜索">十二级棋士</button>
+                <button class="seg-btn" type="button" data-level="rank11" title="十一级棋士 · 1 层引擎搜索">十一级棋士</button>
+                <button class="seg-btn" type="button" data-level="rank10" title="十级棋士 · 2 层引擎搜索">十级棋士</button>
+                <button class="seg-btn" type="button" data-level="rank9" title="九级棋士 · 2 层引擎搜索">九级棋士</button>
+                <button class="seg-btn" type="button" data-level="rank8" title="八级棋士 · 3 层引擎搜索">八级棋士</button>
+                <button class="seg-btn" type="button" data-level="rank7" title="七级棋士 · 3 层引擎搜索">七级棋士</button>
+                <button class="seg-btn" type="button" data-level="rank6" title="六级棋士 · 4 层引擎搜索">六级棋士</button>
+                <button class="seg-btn" type="button" data-level="rank5" title="五级棋士 · 4 层引擎搜索">五级棋士</button>
+                <button class="seg-btn" type="button" data-level="rank4" title="四级棋士 · 5 层引擎搜索">四级棋士</button>
+                <button class="seg-btn" type="button" data-level="rank3" title="三级棋士 · 5 层引擎搜索">三级棋士</button>
+                <button class="seg-btn" type="button" data-level="rank2" title="二级棋士 · 6 层引擎搜索">二级棋士</button>
+                <button class="seg-btn" type="button" data-level="rank1" title="一级棋士 · 6 层引擎搜索">一级棋士</button>
+                <button class="seg-btn" type="button" data-level="localMaster" title="地方大师 · 7 层引擎搜索">地方大师</button>
+                <button class="seg-btn" type="button" data-level="associationMaster" title="棋协大师 · 8 层引擎搜索">棋协大师</button>
+                <button class="seg-btn" type="button" data-level="nationalMaster" title="国家大师 · 10 层引擎搜索">国家大师</button>
+                <button class="seg-btn active" type="button" data-level="grandmaster" title="特级大师 · 4 秒 NNUE 引擎搜索">特级大师</button>
+              </div>
+            </div>
+            <div class="rank-hint" id="rankHint"></div>
+            <div class="setup-row" id="sideRow">
+              <span class="setup-label">执子</span>
+              <div class="segmented" id="sideSelect" role="group" aria-label="执子颜色">
+                <button class="seg-btn active" type="button" data-side="red"><span class="mini-piece red">帅</span>执红先行</button>
+                <button class="seg-btn" type="button" data-side="black"><span class="mini-piece black">将</span>执黑后手</button>
+              </div>
+            </div>
+            <button class="start-btn" id="startBtn" type="button">
+              <span>开始对弈</span>
+              <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13m-5-6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+          </div>
+
+          <div class="title-foot">
+            <span><i></i>拖动旋转视角</span>
+            <span><i></i>滚轮缩放</span>
+            <span><i></i>点击棋子与发光落点</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- 胜负弹层 -->
+      <div class="modal-layer" id="resultModal" aria-hidden="true">
+        <div class="result-card" role="dialog" aria-modal="true" aria-labelledby="resultTitle">
+          <div class="result-halo" aria-hidden="true"></div>
+          <span class="result-kicker">BATTLE CONCLUDED</span>
+          <div class="result-seal red" id="resultSeal">帅</div>
+          <h2 class="result-title" id="resultTitle">红方胜利</h2>
+          <p class="result-sub" id="resultSub">你赢了 · 将死</p>
+          <div class="result-divider"><span></span><i></i><span></span></div>
+          <div class="result-stats">
+            <div><span>总步数</span><strong id="resultMoves">0</strong></div>
+            <div><span>用时</span><strong id="resultTime">00:00</strong></div>
+            <div><span>斩获</span><strong id="resultCaptures">0</strong></div>
+          </div>
+          <div class="result-actions">
+            <button class="btn ghost" id="resultLobbyBtn" type="button">返回大厅</button>
+            <button class="btn gold" id="resultAgainBtn" type="button">再战一局</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 规则弹层 -->
+      <div class="modal-layer" id="rulesModal" aria-hidden="true">
+        <div class="rules-card" role="dialog" aria-modal="true" aria-labelledby="rulesTitle">
+          <button class="modal-close" id="rulesCloseBtn" type="button" aria-label="关闭规则">×</button>
+          <span class="result-kicker">HOW TO PLAY</span>
+          <h2 id="rulesTitle">弈战规则</h2>
+          <div class="rules-grid">
+            <div class="rule-item">
+              <span class="rule-icon red">帅</span>
+              <div><strong>九宫之内</strong><p>帅（将）与仕（士）只能在九宫内行走；帅将不可在同一直线上直接照面。</p></div>
+            </div>
+            <div class="rule-item">
+              <span class="rule-icon">马</span>
+              <div><strong>马走日 · 蹩马腿</strong><p>马走“日”字，若前进方向紧邻一格有棋子，则被蹩住不能走。</p></div>
+            </div>
+            <div class="rule-item">
+              <span class="rule-icon">相</span>
+              <div><strong>相走田 · 不过河</strong><p>相（象）走“田”字，田心被占则不能走，且不能越过楚河汉界。</p></div>
+            </div>
+            <div class="rule-item">
+              <span class="rule-icon">炮</span>
+              <div><strong>炮打隔山</strong><p>炮走直线，但吃子时必须恰好越过一枚棋子（炮架）。</p></div>
+            </div>
+            <div class="rule-item">
+              <span class="rule-icon">兵</span>
+              <div><strong>过河卒 · 不回头</strong><p>兵（卒）只进不退，过河后可以左右横走，每次一步。</p></div>
+            </div>
+            <div class="rule-item">
+              <span class="rule-icon gold">胜</span>
+              <div><strong>将死 · 困毙</strong><p>一方无子可走即告负。将军时，必须应将、避将或吃掉进攻子。</p></div>
+            </div>
+          </div>
+          <div class="rules-controls">
+            <span><b>鼠标拖动</b> 旋转战场</span>
+            <span><b>滚轮</b> 拉近 / 拉远</span>
+            <span><b>点击棋子 → 发光落点</b> 落子</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 确认弹层 -->
+      <div class="modal-layer" id="confirmModal" aria-hidden="true">
+        <div class="confirm-card" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+          <span class="result-kicker">CONFIRM</span>
+          <h3 id="confirmTitle">确认操作</h3>
+          <p id="confirmText"></p>
+          <div class="confirm-actions">
+            <button class="btn ghost" id="confirmCancelBtn" type="button">取消</button>
+            <button class="btn gold" id="confirmOkBtn" type="button">确认</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="toast-layer" id="toastLayer" aria-live="polite"></div>
+      <div class="check-banner" id="checkBanner" aria-hidden="true">
+        <span>将</span><span>军</span>
+      </div>
+      <div class="screen-flash" id="screenFlash" aria-hidden="true"></div>
+
+      <!-- 加载 -->
+      <div class="loading-screen" id="loadingScreen">
+        <div class="loading-inner">
+          <div class="loading-seal">棋</div>
+          <div class="loading-title">正在布阵</div>
+          <div class="loading-sub">RENDERING THE BATTLEFIELD</div>
+          <div class="loading-bar"><i></i></div>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

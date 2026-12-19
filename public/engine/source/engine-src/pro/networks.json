@@ -1,0 +1,38 @@
+{
+  "pikafish": {
+    "pikafish.nnue": {
+      "sha256": "071aefc0730e124876a97609a4a75624d62fa5d3155858c9646a1a8272e9e458",
+      "url": "https://github.com/official-pikafish/Networks/releases/download/master-net/pikafish.nnue"
+    }
+  },
+  "stockfish": {
+    "nn-1a298aa575a0.nnue": {
+      "sha256": "1a298aa575a085434d29027978dc36867fe9c5bcea9376654b7a8eba1e52dfc2",
+      "url": "https://raw.githubusercontent.com/official-stockfish/networks/master/nn-1a298aa575a0.nnue"
+    }
+  },
+  "rapfi": {
+    "mix9svqfreestyle_bsmix.bin.lz4": {
+      "sha256": "6bc0d1b0ff8e1d857f7f412923cd458f38f1a435087c91ae71fec3676c23ef62",
+      "url": "https://raw.githubusercontent.com/dhbloo/rapfi-networks/main/mix9svq/mix9svqfreestyle_bsmix.bin.lz4"
+    },
+    "mix9svqrenju_bs15_black.bin.lz4": {
+      "sha256": "7ab8c974c30da07717ce6a504616a62ac8c981500503f0ced0fadefd3f46c5ec",
+      "url": "https://raw.githubusercontent.com/dhbloo/rapfi-networks/main/mix9svq/mix9svqrenju_bs15_black.bin.lz4"
+    },
+    "mix9svqrenju_bs15_white.bin.lz4": {
+      "sha256": "a31f318518d3b5630489054d9eb013fd5353c553999640c2bcfd8d95e6fe4e4e",
+      "url": "https://raw.githubusercontent.com/dhbloo/rapfi-networks/main/mix9svq/mix9svqrenju_bs15_white.bin.lz4"
+    },
+    "model210901.bin": {
+      "sha256": "b3425ab5dbb73b25aad6f1c816e4700438c1fca265bf7a9c42aa3c2c006444af",
+      "url": "https://raw.githubusercontent.com/dhbloo/rapfi-networks/main/classical/model210901.bin"
+    }
+  },
+  "katago": {
+    "kata1-b18c384nbt-s9996604416-d4316597426.bin.gz": {
+      "sha256": "9d7a6afed8ff5b74894727e156f04f0cd36060a24824892008fbb6e0cba51f1d",
+      "url": "https://media.katagotraining.org/uploaded/networks/models/kata1/kata1-b18c384nbt-s9996604416-d4316597426.bin.gz"
+    }
+  }
+}

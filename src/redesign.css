@@ -1,0 +1,722 @@
+/* ============================================================================
+   墨影棋局 · UI Design System v2  /  redesign.css
+   ----------------------------------------------------------------------------
+   Design direction: "克制的墨金"
+   - 金色只用于「当前状态 / 主行动」，其余层级交给中性暖灰
+   - 以 8pt 间距栅格与统一圆角/描边建立可复用组件语言
+   - 辅助文字下限 11.5px、正文 13px，深色底上对比度 ≥ 4.5:1 (WCAG AA)
+   - 交互目标 ≥ 40px，键盘焦点统一 2px 焦点环
+   - 纯样式覆盖层：不改动任何 DOM 结构与游戏逻辑
+   ============================================================================ */
+
+:root {
+  /* ---- 重定义布局 token（下游 top-actions / turn-banner / hint-bar 自动联动） ---- */
+  --panel-w: 320px;
+  --panel-right: 24px;
+
+  /* ---- v2 语义色 ---- */
+  --ds-surface:        rgba(11, 11, 13, 0.92);
+  --ds-surface-raise:  rgba(28, 25, 23, 0.94);
+  --ds-surface-sunken: rgba(0, 0, 0, 0.38);
+  --ds-line:           rgba(217, 179, 106, 0.20);
+  --ds-line-strong:    rgba(217, 179, 106, 0.44);
+  --ds-text:           #f4ead7;  /* 主文字  ~14:1 */
+  --ds-text-mid:       #d6c8b0;  /* 次文字  ~9:1  */
+  --ds-text-low:       #b3a58e;  /* 辅助    ~5.4:1 */
+  --ds-accent:         #e7c586;  /* 金：仅状态与主行动 */
+  --ds-accent-deep:    #b98c46;
+  --ds-red:            #e2644a;
+  --ds-cyan:           #8ec9e8;
+
+  /* ---- 形态与运动 ---- */
+  --ds-r-lg: 16px;
+  --ds-r-md: 10px;
+  --ds-r-sm: 7px;
+  --ds-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --ds-fast: 160ms var(--ds-ease);
+  --ds-normal: 300ms var(--ds-ease);
+  --ds-shadow: 0 24px 64px rgba(0, 0, 0, 0.62), 0 2px 10px rgba(0, 0, 0, 0.4);
+  --ds-focus: #ffe1a8;
+}
+
+/* ===========================================================================
+   1. 全局基础：焦点、选中、滚动、动效偏好
+   =========================================================================== */
+button:focus-visible {
+  outline: 2px solid var(--ds-focus);
+  outline-offset: 3px;
+  border-radius: inherit;
+}
+
+::selection {
+  background: rgba(231, 197, 134, 0.32);
+  color: #fff6e4;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .start-btn::after,
+  .turn-banner.pulse,
+  .status-dot,
+  .loading-bar i,
+  .loading-seal {
+    animation: none !important;
+  }
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* ===========================================================================
+   2. 顶栏：品牌 / 快捷操作 / 行棋状态
+   =========================================================================== */
+.brand {
+  top: 22px;
+  left: 26px;
+  gap: 11px;
+}
+
+.brand-seal {
+  border-color: var(--ds-line-strong);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.6), inset 0 0 0 2px rgba(0, 0, 0, 0.28);
+}
+
+.brand-title {
+  color: var(--ds-text);
+  letter-spacing: 0.16em;
+}
+
+.brand-sub {
+  color: var(--ds-text-low);
+  letter-spacing: 0.26em;
+}
+
+.top-actions {
+  top: 20px;
+  right: 22px;
+  gap: 8px;
+}
+
+.icon-btn {
+  height: 38px;
+  padding: 0 14px;
+  border: 1px solid var(--ds-line);
+  border-radius: 999px;
+  background: rgba(10, 10, 13, 0.78);
+  color: var(--ds-text-mid);
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  transition: color var(--ds-fast), border-color var(--ds-fast),
+    background var(--ds-fast), transform var(--ds-fast);
+}
+
+.icon-btn:hover {
+  color: #fff2d9;
+  border-color: var(--ds-line-strong);
+  background: rgba(30, 26, 22, 0.9);
+}
+
+.icon-btn .ico {
+  width: 18px;
+  height: 18px;
+}
+
+/* 行棋横幅：从"漂浮文字"改为有边界的状态胶囊 */
+.turn-banner {
+  top: 20px;
+  gap: 10px;
+  width: max-content;
+  margin: 0 auto;
+  padding: 5px 16px 5px 5px;
+  border: 1px solid var(--ds-line);
+  border-radius: 999px;
+  background: rgba(9, 9, 12, 0.66);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  box-shadow: 0 8px 26px rgba(0, 0, 0, 0.38);
+}
+
+.turn-seal {
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+}
+
+.turn-kicker {
+  font-size: 9.5px;
+  letter-spacing: 0.26em;
+  color: var(--ds-accent-deep);
+}
+
+.turn-text {
+  font-size: 16px;
+  letter-spacing: 0.14em;
+  color: var(--ds-text);
+}
+
+/* ===========================================================================
+   3. 底部操作提示：提升为清晰的"操作条"
+   =========================================================================== */
+.hint-bar {
+  bottom: 22px;
+  left: 26px;
+  gap: 12px;
+  padding: 8px 16px 8px 9px;
+  border-color: var(--ds-line);
+  background: rgba(9, 10, 14, 0.78);
+  color: var(--ds-text);
+  font-size: 13px;
+}
+
+.hint-key {
+  padding: 4px 11px;
+  background: linear-gradient(135deg, #f0d9a8, #c2974f);
+  font-size: 11.5px;
+}
+
+.hint-legend {
+  color: var(--ds-text-low);
+  font-size: 12px;
+  border-left-color: var(--ds-line);
+}
+
+/* ===========================================================================
+   4. 战局面板：贴合内容、收敛金边、强化分区
+   =========================================================================== */
+.panel {
+  top: 22px;
+  right: var(--panel-right);
+  bottom: auto;                       /* 不再撑满全高，把右下角还给 3D 战场 */
+  width: var(--panel-w);
+  max-height: calc(100dvh - 44px);
+  gap: 13px;
+  padding: 20px 18px 18px;
+  border-radius: var(--ds-r-lg);
+  border-color: var(--ds-line-strong);
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(217, 179, 106, 0.10), transparent 46%),
+    linear-gradient(168deg, rgba(22, 20, 20, 0.96), rgba(8, 9, 12, 0.97));
+  box-shadow: var(--ds-shadow), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  backdrop-filter: blur(22px) saturate(120%);
+  -webkit-backdrop-filter: blur(22px) saturate(120%);
+}
+
+/* 面板顶部一道极细金线，替代大面积发光 */
+.panel > :first-child::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 22px;
+  right: 22px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--ds-line-strong), transparent);
+  pointer-events: none;
+}
+
+.panel-head {
+  position: relative;
+  padding-bottom: 12px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.panel-kicker {
+  font-size: 10px;
+  letter-spacing: 0.3em;
+  color: var(--ds-accent-deep);
+}
+
+.panel-head h2 {
+  font-size: 26px;
+  letter-spacing: 0.16em;
+  color: var(--ds-text);
+}
+
+.round-chip {
+  padding: 6px 11px;
+  border-color: var(--ds-line);
+  color: var(--ds-text-mid);
+  font-size: 11.5px;
+}
+
+/* 玩家卡：状态色条更明确，角色信息可读 */
+.player-card {
+  gap: 11px;
+  padding: 10px 12px 10px 15px;
+  border-color: rgba(255, 255, 255, 0.09);
+  border-radius: var(--ds-r-md);
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0.012));
+}
+
+.player-card.active {
+  border-color: var(--ds-line-strong);
+  background: linear-gradient(90deg, rgba(217, 179, 106, 0.17), rgba(217, 179, 106, 0.03));
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.player-meta strong {
+  color: var(--ds-text);
+  font-size: 14px;
+  letter-spacing: 0.06em;
+}
+
+.player-meta span {
+  color: var(--ds-text-low);
+  font-size: 11.5px;
+  letter-spacing: 0.04em;
+}
+
+.player-status {
+  font-size: 11.5px;
+  letter-spacing: 0.06em;
+}
+
+.status-line {
+  color: var(--ds-text-mid);
+  font-size: 12.5px;
+  min-height: 22px;
+}
+
+/* 数据格：数字成为视觉主角 */
+.stat {
+  gap: 5px;
+  padding: 10px 11px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: var(--ds-r-md);
+  background: var(--ds-surface-sunken);
+}
+
+.stat span {
+  color: var(--ds-text-low);
+  font-size: 11.5px;
+  letter-spacing: 0.08em;
+}
+
+.stat strong {
+  color: var(--ds-text);
+  font-size: 19px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+}
+
+/* 分区标题：统一的"竖线 + 中文 + 英文"结构 */
+.panel-section {
+  padding-top: 13px;
+  border-top: 1px solid rgba(217, 179, 106, 0.16);
+}
+
+.section-head {
+  margin-bottom: 10px;
+  padding-left: 10px;
+  border-left: 2px solid var(--ds-accent-deep);
+  color: var(--ds-text);
+  font-size: 14px;
+  letter-spacing: 0.12em;
+}
+
+.section-sub {
+  color: var(--ds-text-low);
+  font-family: var(--font-sans);
+  font-size: 10px;
+  letter-spacing: 0.18em;
+}
+
+.captured-row {
+  min-height: 30px;
+}
+
+.captured-label {
+  width: 62px;
+  color: var(--ds-text-mid);
+  font-size: 11.5px;
+  letter-spacing: 0.03em;
+}
+
+.empty-log {
+  color: var(--ds-text-low);
+  font-size: 12.5px;
+  padding: 18px 0;
+}
+
+.move-log {
+  flex: 0 1 auto;
+  min-height: 92px;
+  max-height: 168px;
+}
+
+.move-row {
+  font-size: 13.5px;
+  border-bottom-color: rgba(255, 255, 255, 0.055);
+}
+
+.move-no {
+  color: var(--ds-text-low);
+  font-size: 11px;
+}
+
+.panel-actions {
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.action-btn {
+  min-height: 42px;
+  border-radius: var(--ds-r-md);
+  border-color: var(--ds-line);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--ds-text-mid);
+  font-size: 13px;
+  letter-spacing: 0.06em;
+}
+
+.action-btn .ico {
+  width: 16px;
+  height: 16px;
+}
+
+/* ===========================================================================
+   5. 大厅：标题呼吸感 + 表单对齐栅格 + 段位刻度尺
+   =========================================================================== */
+.title-screen {
+  background:
+    radial-gradient(ellipse at 50% 46%, rgba(4, 5, 8, 0.06) 0%, rgba(4, 5, 8, 0.46) 44%, rgba(3, 4, 7, 0.88) 100%),
+    linear-gradient(180deg, rgba(3, 4, 7, 0.34), rgba(3, 4, 7, 0.04) 28%, rgba(3, 4, 7, 0.72));
+}
+
+.title-kicker {
+  color: var(--ds-accent);
+  font-size: 11px;
+  letter-spacing: 0.36em;
+}
+
+.kicker-line {
+  background: linear-gradient(90deg, transparent, var(--ds-line-strong));
+}
+
+.title-main {
+  font-size: clamp(72px, 9.6vw, 132px);
+  letter-spacing: 0.04em;
+  filter: drop-shadow(0 4px 1px rgba(55, 25, 8, 0.72))
+    drop-shadow(0 12px 24px rgba(0, 0, 0, 0.72))
+    drop-shadow(0 0 30px rgba(255, 166, 76, 0.16));
+}
+
+.title-en {
+  color: var(--ds-text-low);
+  letter-spacing: 0.42em;
+}
+
+.title-cn {
+  margin-top: clamp(14px, 2.2vh, 22px);
+  color: var(--ds-text-mid);
+  font-size: 13.5px;
+  letter-spacing: 0.24em;
+}
+
+.title-seal {
+  border-color: rgba(244, 222, 178, 0.7);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.7), inset 0 0 0 2px rgba(0, 0, 0, 0.3);
+}
+
+/* 设置卡：更聚焦、更明确的分组 */
+.setup-card {
+  width: min(596px, 100%);
+  margin-top: clamp(20px, 3.4vh, 34px);
+  padding: 22px 26px 20px;
+  border-color: var(--ds-line-strong);
+  border-radius: var(--ds-r-lg);
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(217, 179, 106, 0.09), transparent 55%),
+    linear-gradient(160deg, rgba(19, 18, 18, 0.9), rgba(8, 9, 13, 0.92));
+  box-shadow: var(--ds-shadow), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+}
+
+.setup-card::before,
+.setup-card::after {
+  border-color: var(--ds-accent);
+  width: 20px;
+  height: 20px;
+}
+
+/* 标签列 + 控件列对齐：每行独立分组 */
+.setup-row {
+  gap: 16px;
+  margin-bottom: 14px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.055);
+}
+
+.setup-row:last-of-type {
+  padding-bottom: 0;
+  border-bottom: none;
+}
+
+.setup-label {
+  width: 48px;
+  color: var(--ds-accent);
+  font-size: 14px;
+  letter-spacing: 0.12em;
+  text-align: justify;
+  text-align-last: justify;
+}
+
+.segmented {
+  gap: 4px;
+  padding: 4px;
+  border-color: var(--ds-line);
+  border-radius: var(--ds-r-md);
+  background: var(--ds-surface-sunken);
+}
+
+.seg-btn {
+  min-height: 40px;                 /* 触控目标 ≥ 40px */
+  padding: 8px 10px;
+  border: 1px solid transparent;
+  border-radius: var(--ds-r-sm);
+  color: var(--ds-text-mid);
+  font-size: 14px;
+  letter-spacing: 0.06em;
+  transition: color var(--ds-fast), background var(--ds-fast),
+    border-color var(--ds-fast), box-shadow var(--ds-fast), transform var(--ds-fast);
+}
+
+.seg-btn:not(.active):hover {
+  color: var(--ds-text);
+  border-color: rgba(217, 179, 106, 0.24);
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.seg-btn.active {
+  color: #1a130b;
+  background: linear-gradient(180deg, #f2dca8, #c99e55);
+  border-color: rgba(255, 240, 205, 0.4);
+  box-shadow: 0 4px 14px rgba(200, 155, 80, 0.26), inset 0 1px 0 rgba(255, 255, 255, 0.5);
+}
+
+/* 16 段位 → "刻度尺"：分组标签 + 更高可读性 + 大师段区分 */
+.rank-select {
+  position: relative;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 4px;
+  padding: 22px 4px 5px;
+  border-top: 1px solid var(--ds-line);
+}
+
+.rank-select::before,
+.rank-select::after {
+  position: absolute;
+  top: 5px;
+  font-family: var(--font-sans);
+  font-size: 10px;
+  letter-spacing: 0.18em;
+  color: var(--ds-text-low);
+  pointer-events: none;
+}
+
+.rank-select::before {
+  content: "棋士 · 12 阶";
+  left: 5px;
+}
+
+.rank-select::after {
+  content: "大师 · 4 阶";
+  right: 5px;
+  color: var(--ds-accent-deep);
+}
+
+.rank-select .seg-btn {
+  min-height: 36px;
+  padding: 6px 2px;
+  font-size: 12.5px;
+  letter-spacing: 0;
+  color: var(--ds-text-low);
+}
+
+.rank-select .seg-btn:not(.active):hover {
+  color: var(--ds-text);
+}
+
+.rank-select .seg-btn.active {
+  color: #1a130b;
+  font-weight: 700;
+}
+
+/* 第 13 项起为大师段：衬线体 + 暖金，形成语义断点 */
+.rank-select .seg-btn:nth-child(n + 13) {
+  font-family: var(--font-serif);
+  color: var(--ds-accent);
+  border-left: 1px solid rgba(217, 179, 106, 0.28);
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+}
+
+/* 激活项始终用深色字压在金底上，避免"金底金字"不可读 */
+.rank-select .seg-btn.active,
+.rank-select .seg-btn:nth-child(n + 13).active {
+  color: #1a130b;
+  font-weight: 700;
+}
+
+.rank-hint {
+  margin: 2px 0 12px 64px;
+  color: var(--ds-text-low);
+  font-size: 12px;
+  letter-spacing: 0.04em;
+}
+
+.rank-hint::before {
+  content: "当前 · ";
+  color: var(--ds-accent-deep);
+  letter-spacing: 0.1em;
+}
+
+.mini-piece {
+  width: 20px;
+  height: 20px;
+  font-size: 12px;
+}
+
+/* 主行动：唯一使用大面积金色的元素 */
+.start-btn {
+  height: 56px;
+  margin-top: 14px;
+  border-radius: var(--ds-r-md);
+  background: linear-gradient(135deg, #f4dfab 0%, #d3a95d 44%, #b5853e 76%, #e2c084 100%);
+  box-shadow: 0 12px 32px rgba(190, 140, 60, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.55);
+  font-size: 19px;
+  letter-spacing: 0.22em;
+}
+
+.start-btn:hover {
+  box-shadow: 0 16px 40px rgba(190, 140, 60, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.6);
+}
+
+.title-foot {
+  margin-top: clamp(16px, 2.6vh, 26px);
+  color: var(--ds-text-low);
+  font-size: 12.5px;
+  letter-spacing: 0.08em;
+}
+
+.title-foot i {
+  background: var(--ds-accent);
+}
+
+/* ===========================================================================
+   6. 弹层与反馈：统一的表面与文字层级
+   =========================================================================== */
+.result-card,
+.rules-card,
+.confirm-card {
+  border-color: var(--ds-line-strong);
+  border-radius: var(--ds-r-lg);
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(122, 38, 22, 0.22), transparent 55%),
+    linear-gradient(165deg, rgba(22, 20, 19, 0.98), rgba(8, 9, 13, 0.99));
+  box-shadow: var(--ds-shadow), 0 0 60px rgba(217, 179, 106, 0.07);
+}
+
+.result-kicker {
+  color: var(--ds-accent-deep);
+  font-size: 10.5px;
+  letter-spacing: 0.3em;
+}
+
+.rules-card h2 {
+  color: var(--ds-text);
+  letter-spacing: 0.12em;
+}
+
+.rule-item strong {
+  color: var(--ds-text);
+  font-size: 14.5px;
+}
+
+.rule-item p,
+.rules-controls {
+  color: var(--ds-text-mid);
+  font-size: 13px;
+  line-height: 1.75;
+}
+
+.rules-controls b {
+  color: var(--ds-accent);
+}
+
+.toast {
+  color: var(--ds-text);
+  border-color: var(--ds-line-strong);
+  font-size: 13.5px;
+}
+
+/* ===========================================================================
+   7. 响应式修正（保持既有断点行为，避免覆盖层破坏小屏布局）
+   =========================================================================== */
+@media (max-width: 1180px) {
+  .panel { padding: 18px 16px 16px; top: 20px; }
+  .hint-bar { left: 22px; bottom: 20px; }
+}
+
+@media (max-width: 1020px) {
+  .icon-btn { padding: 0 10px; }
+}
+
+@media (max-width: 900px) {
+  .panel {
+    inset: auto 12px 12px;
+    width: auto;
+    max-height: 38dvh;
+    padding: 14px;
+    gap: 10px;
+  }
+  .panel-head { padding-bottom: 8px; }
+  .panel-head h2 { font-size: 21px; }
+  .player-cards { flex-direction: row; }
+  .player-card { flex: 1; }
+  .stat-grid,
+  .panel-section,
+  .status-line { display: none; }
+  .action-btn { min-height: 38px; font-size: 12.5px; }
+  .panel-actions { padding-top: 8px; }
+  .hint-bar { display: none; }
+  .setup-card { padding: 18px 18px 16px; }
+  .setup-label { width: 42px; text-align: center; text-align-last: auto; letter-spacing: 0.08em; }
+  .setup-row { gap: 12px; margin-bottom: 11px; padding-bottom: 11px; }
+  .rank-hint { margin-left: 54px; font-size: 11.5px; }
+  /* 窄屏把 8 列刻度尺折成 4 列，保证每个段位名完整可读 */
+  .rank-select {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    padding-top: 20px;
+  }
+  .rank-select::before { content: "段位 · 16 阶"; }
+  .rank-select::after { display: none; }
+  .rank-select .seg-btn { font-size: 11.5px; min-height: 34px; }
+  .rank-select .seg-btn:nth-child(n + 13) {
+    border-left: 0;
+    border-radius: var(--ds-r-sm);
+  }
+  .seg-btn { min-height: 38px; font-size: 13px; }
+  .start-btn { height: 50px; font-size: 17px; }
+}
+
+@media (max-width: 760px) {
+  .brand { top: 14px; left: 14px; }
+  .top-actions { top: 12px; right: 12px; }
+  .turn-banner { top: 60px; }
+  .title-screen { padding: 52px 14px 24px; }
+  .setup-card { margin-top: 16px; }
+  .title-foot { font-size: 11px; }
+}
+
+@media (max-height: 760px) and (min-width: 901px) {
+  .panel { gap: 10px; padding: 16px 16px 14px; }
+  .panel-head h2 { font-size: 23px; }
+  .panel-section { padding-top: 10px; }
+  .stat { padding: 8px 9px; }
+  .setup-card { padding: 16px 20px 14px; }
+  .setup-row { margin-bottom: 10px; padding-bottom: 10px; }
+  .rank-select { padding-top: 20px; }
+  .rank-select .seg-btn { min-height: 32px; font-size: 11.5px; }
+  .title-main { font-size: clamp(64px, 8.6vw, 108px); }
+}
